@@ -35,7 +35,9 @@ globalValues = {
     "teamToBidStarter": None,
     "noOfPlayers": len(players),
     # Gets defined in bidding()
-    "noOfCards": None
+    "noOfCards": None,
+    "boxTeam": 0, # Team who owns the box contained with punishing cards or points.
+    "punishingCards": 0 # This means, 0 punishing cards are given to team 1 (the opposite team)
 }
 del _maxPoints
 
@@ -172,6 +174,8 @@ def bidding(players):
             print("The first player isn't allowed to pass")
         elif bid == "exit":
             return 0, 0, 0
+        # elif bid == "resetfile":
+        #     helpers.setupFile()
         elif handleBids(bid):
             break
 
@@ -180,6 +184,8 @@ def bidding(players):
         bid = input(bidText.format(players[bidPlayer]["name"])).lower() # No concept as 0th player in game.
         if bid == "exit":
             return
+        # elif bid == "resetFile":
+        #     helpers.setupFile()
         elif (bid == "pass"):
             playerCountAndConditionalValidityFn(playersTeamBidded, teamToBid, whileValidity, 0)
             bidPlayer += 2    
@@ -324,9 +330,9 @@ def handleRound(players, highestBid, highestBidPlayer, trump):
                         suit, rank = temp
                     else:
                         print("How did we get here?")
-                        return
+                        return None
                 else:
-                    return
+                    return None
 
                 selectedCard = rank + ' ' + suit
 
@@ -372,6 +378,13 @@ def handleRound(players, highestBid, highestBidPlayer, trump):
             print(f"Points successfully collected by team {globalValues["teamToBidStarter"]}")
         print(f"Team that bid's points {currentGame["starterTeamPoints"]}")
 
+    if (currentGame["starterTeamPoints"] >= highestBid):
+        print("YOU WIN!")
+        return True
+    else:
+        print("You loose!")
+        return False
+
 def main():
     helpers.makeCardTemplate(currentDeck, ranks, suits)
     helpers.distributeCards(currentDeck, globalValues["noOfCardsAtATime"], globalValues["noOfPlayers"], players)
@@ -381,16 +394,18 @@ def main():
     if highestBid == 0:
         return
 
-    handleRound(players, highestBid, highestBidPlayer, trump)
+    
+    value = handleRound(players, highestBid, highestBidPlayer, trump)  
     #handleRound(*testCase.test())
 
 main()
 # implement mvp, then clean up the variable names
 # In solo, they start the round,
-# implement winning and loosing, implement overall winning and loosing using files
-# many scenerios, u can be playing, and as the person who kept trump, u now have to play that trump
-# You can be the player who kept the trump and now start with it if you got no other cards
+# implement overall winning and loosing using files
 # sorting sometimes doesnt work well
-""" 
+
+# IMPLEMENTING WINNING AND LOOSING AS OF LAST
+"""
+implemented winning, loosing
 """
 

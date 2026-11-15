@@ -87,6 +87,16 @@ def displayCards(player):
     draw('+', ['-' * maxLength for _ in range(noOfCards)], '.')
     return
 
+# def setupFile():
+#     import os
+#     fileName = "overallwins.txt"
+#     if os.path.exists(fileName) is not True:
+#         file = open(fileName, "xt")
+#     with open(fileName) as file:
+#         data = file.read()
+#         print("hi")
+#         print(data)
+
 def playerToTeam(playerIndex):
     if (playerIndex % 2 == 0):
         return 0
