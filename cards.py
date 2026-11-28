@@ -37,7 +37,7 @@ globalValues = {
     # Gets defined in bidding()
     "noOfCards": None,
     "boxTeam": 0, # Team who owns the box contained with punishing cards or points.
-    "punishingCards": 0 # This means, 0 punishing cards are given to team 1 (the opposite team)
+    "punishingCardsTotal": 0 # This means, 0 punishing cards are given to team 1 (the opposite team)
 }
 del _maxPoints
 
