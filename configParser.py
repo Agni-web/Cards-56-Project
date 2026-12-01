@@ -33,6 +33,7 @@ defaults = {
 
 del _nameOfPlayers, _maxPoints, _noOfPlayers
 defaultsKeys = list(defaults.keys())
+defaultsLength = len(defaults)
 
 nameOfFile = "config"
 nameOfFileTemp = nameOfFile + "Temp" + ".txt"
@@ -96,18 +97,26 @@ def main():
                 print()
                 return
 
-def valueCheckerAndAppender(config, value, n):
-    returningDict = config["condition"](value)
-
-    if returningDict["validity"]:
-        config["value"] = returningDict["object"]
-        return True
+""" If the matching key in file is corresponding to index in default of the same key, then due to the order of the code, it may get registered first, and rest gets the repeated
+ key error, while if they are in random order, it may not show the error in the same order, this is intentional.
+ At the end of the day, every entry gets checked to see if a valid one exists, then if one does exist, rest gets hit with the 
+ registered already error """
+def valueCheckerAndAppender(config, key, value, n):
+    # value key only exists if we found a successful match for the key
+    if "value" in config:
+        parserDetails["errorsFixable"].append(f"At line {n + 1} - Found a key - {key} that was already encountered before. By default the first instance ({config["value"]}) is taken into account, but for avoiding confusion remove the duplicate key-value pairs.")
     else:
-        if returningDict["error"]:
-            for err in returningDict["error"]:
-                err = f"At line {n + 1} - " + err
-                parserDetails["errorsUnfixable"].append(err)
-        return False
+        returningDict = config["condition"](value)
+
+        if returningDict["validity"]:
+            config["value"] = returningDict["object"]
+            return True
+        else:
+            if returningDict["error"]:
+                for err in returningDict["error"]:
+                    err = f"At line {n + 1} - " + err
+                    parserDetails["errorsUnfixable"].append(err)
+            return False
 
 def formatting(n, line):
     parserDetails["allContent"].append(line)
@@ -128,16 +137,16 @@ def formatting(n, line):
 
         # Goal is to protect against duplicate entries, if it is however arriving in order, then it obviously can't have
         # duplicate entries, which is why there is no safety mechanism needed when key matches defaultsKeys[encounteredNoOfKeyValuePairs]
-        if key in parserDetails["encounteredUnrecognisedPairsDict"]:
-            parserDetails["errorsFixable"].append(f"At line {n + 1} - Found a key - {key} that was already registered before. By default the first instance is taken into account, but for avoiding confusion remove the duplicate key-value pairs.")
-        else:
+        if key not in parserDetails["encounteredUnrecognisedPairsDict"]:
             parserDetails["encounteredUnrecognisedPairsDict"][key] = []
 
         parserDetails["encounteredUnrecognisedPairsDict"][key].append((value, n))
     else:
-        valueCheckerAndAppender(defaults[key], value, n)
-    
-    parserDetails["encounteredNoOfKeyValuePairs"] += 1
+        valueCheckerAndAppender(defaults[key], key, value, n)
+
+    # Protects against list index out of range when you encounter more keys than whats there in defaults in formatting()
+    if (parserDetails["encounteredNoOfKeyValuePairs"] < defaultsLength - 1):
+        parserDetails["encounteredNoOfKeyValuePairs"] += 1
 
 def handleErrors():
     popKeys = []
@@ -146,11 +155,7 @@ def handleErrors():
             indexOfDefaultKeys = defaultsKeys.index(key)
             # Hard coded to take the first value here, [0] but if that isn't there, try subsequent ones to see if one is valid.
             for value, lineNo in parserDetails["encounteredUnrecognisedPairsDict"][key]:
-                #valueCheckerAndAppender(config, key, value, n, indexToInsert=None):
-                fnCheck = valueCheckerAndAppender(defaults[key], value, 
-                                    lineNo)
-                if fnCheck == True:
-                    break
+                valueCheckerAndAppender(defaults[key], key, value, lineNo)
             popKeys.append(key)
 
     for key in popKeys:
@@ -160,11 +165,7 @@ def handleErrors():
 main()
 
 # Personal notes ----
-# Just run it, and you will see the problem, fix them
-# Guard against duplicate entries
-# Tested error of first function in configParserHelpers
-# Test against 2 entries of the same thing
-# Test if one entry is in valid position, second and third are in random jumbled order
-# --Low priority
 
+# --Low priority
+""""""
 

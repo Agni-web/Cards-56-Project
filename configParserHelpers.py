@@ -84,7 +84,7 @@ def _maxPoints(number):
             returningDict["object"] = number
         else:
             returningDict["validity"] = False
-            returningDict["error"].append("The number of max points must be disible by 28")
+            returningDict["error"].append("The number of max points must be divisible by 28")
         return returningDict
     except:
         returningDict["validity"] = False

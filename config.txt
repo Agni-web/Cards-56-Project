@@ -2,7 +2,10 @@ wadwadw
 ad
 maxPoints: 12e
 maxPoints: 7
+maxPoints: 28
+maxPoints: 28
 maxPoints: 12w3
+maxPoints: 28
 maxPoints: 27
 maxPoints: 28
 team1Name: 1John
