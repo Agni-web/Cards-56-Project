@@ -39,12 +39,11 @@ nameOfFileTemp = nameOfFile + "Temp" + ".txt"
 nameOfFile = nameOfFile + ".txt"
 parserDetails = {
     "allContent": [],
-    "neededContent": [],
     "errorsUnfixable": [],
     "errorsFixable": [],
-    # Key value pairs gets filtered into encounteredUnrecognized and neededContent
-    # encounteredUnrecognized gets further filtered to neededContent and junk leftover in encountered
-    "indexOfKeyValuePairs": {"encountered": 0, "keyValuePair": {}},
+    # Key value pairs gets filtered into encounteredUnrecognized and recognizedKeyValuePairs
+    # encounteredUnrecognized gets further filtered to recognizedKeyValuePairs and junk leftover in encountered
+    "encounteredNoOfKeyValuePairs": 0,
     "encounteredUnrecognisedPairsDict": {},
     "encounteredUnrecognisedPairsBool": False
 }
@@ -78,33 +77,37 @@ def main():
             handleErrors()
 
             print(f"All content--- \n{parserDetails["allContent"]}\n")
-            print(f"Needed content--- \n{parserDetails["neededContent"]}\n")
+            print(f"Needed content--- \n", end="")
+            for config in defaults:
+                if "value" in defaults[config]:
+                    print(f"{config} - {defaults[config]["value"]}")
+                else:
+                    parserDetails["errorsFixable"].append(f"Value not received for the config - {config}")
+            print()
             print(f"Unrecognized pairs--- \n{parserDetails["encounteredUnrecognisedPairsDict"]}\n")
-            print(f"Key value pairs index--- \n{parserDetails["indexOfKeyValuePairs"]}\n")
             if parserDetails["errorsUnfixable"] or parserDetails["errorsFixable"]:
-                print("Errors--- \n")
+                print("Errors--- ")
+                print("Unfixable---")
                 for error in parserDetails["errorsUnfixable"]:
                     print(error)
+                print("Fixable---")
                 for error in parserDetails["errorsFixable"]:
                     print(error)
                 print()
                 return
 
-def valueCheckerAndAppender(config, key, value, n, indexToInsert=None):
+def valueCheckerAndAppender(config, value, n):
     returningDict = config["condition"](value)
 
     if returningDict["validity"]:
-        if indexToInsert:
-            parserDetails["neededContent"].insert(indexToInsert, (key, returningDict["object"]))
-        else:
-            parserDetails["neededContent"].append((key, returningDict["object"]))
-            return True
+        config["value"] = returningDict["object"]
+        return True
     else:
         if returningDict["error"]:
             for err in returningDict["error"]:
-                err = f"At line {n} - " + err
+                err = f"At line {n + 1} - " + err
                 parserDetails["errorsUnfixable"].append(err)
-    return False
+        return False
 
 def formatting(n, line):
     parserDetails["allContent"].append(line)
@@ -120,35 +123,34 @@ def formatting(n, line):
 
     # Let it complete making a dict, then use O(1) checks in an O(n) loop through the defaults dict to see if there is any corresponding keys
     # if not, raise an error. # The reverse would be O(n^2)
-
-    if key != defaultsKeys[parserDetails["indexOfKeyValuePairs"]["encountered"]]:
+    if key != defaultsKeys[parserDetails["encounteredNoOfKeyValuePairs"]]:
         parserDetails["encounteredUnrecognisedPairsBool"] = True
-        # For duplicates, it takes the first entry due to this line
+
+        # Goal is to protect against duplicate entries, if it is however arriving in order, then it obviously can't have
+        # duplicate entries, which is why there is no safety mechanism needed when key matches defaultsKeys[encounteredNoOfKeyValuePairs]
         if key in parserDetails["encounteredUnrecognisedPairsDict"]:
-            parserDetails["errorsFixable"].append(f"At line {n} - Found a key - {key} that was already registered before. By default the first instance is taken into account, but for avoiding confusion remove the duplicate key-value pairs.")
+            parserDetails["errorsFixable"].append(f"At line {n + 1} - Found a key - {key} that was already registered before. By default the first instance is taken into account, but for avoiding confusion remove the duplicate key-value pairs.")
         else:
-            parserDetails["encounteredUnrecognisedPairsDict"][key] = value
+            parserDetails["encounteredUnrecognisedPairsDict"][key] = []
+
+        parserDetails["encounteredUnrecognisedPairsDict"][key].append((value, n))
     else:
-        valueCheckerAndAppender(defaults[key], key, value, n)
+        valueCheckerAndAppender(defaults[key], value, n)
     
-    parserDetails["indexOfKeyValuePairs"]["encountered"] += 1
-    if key not in parserDetails["indexOfKeyValuePairs"]["keyValuePair"]:
-        parserDetails["indexOfKeyValuePairs"]["keyValuePair"][key] = []
-    parserDetails["indexOfKeyValuePairs"]["keyValuePair"][key].append((value, n + 1))
+    parserDetails["encounteredNoOfKeyValuePairs"] += 1
 
 def handleErrors():
     popKeys = []
-    keyValuePairs = parserDetails["indexOfKeyValuePairs"]["keyValuePair"]
     for key in parserDetails["encounteredUnrecognisedPairsDict"]:
         if (key in defaultsKeys):
             indexOfDefaultKeys = defaultsKeys.index(key)
             # Hard coded to take the first value here, [0] but if that isn't there, try subsequent ones to see if one is valid.
-            for keyValuePair in keyValuePairs[key]:
-                fnCheck = valueCheckerAndAppender(defaults[key], key, parserDetails["encounteredUnrecognisedPairsDict"][key], 
-                                    keyValuePair[1], indexOfDefaultKeys)
+            for value, lineNo in parserDetails["encounteredUnrecognisedPairsDict"][key]:
+                #valueCheckerAndAppender(config, key, value, n, indexToInsert=None):
+                fnCheck = valueCheckerAndAppender(defaults[key], value, 
+                                    lineNo)
                 if fnCheck == True:
                     break
-            #parserDetails["neededContent"].insert(index, (key, parserDetails["encounteredUnrecognisedPairsDict"][key]))
             popKeys.append(key)
 
     for key in popKeys:
@@ -159,6 +161,10 @@ main()
 
 # Personal notes ----
 # Just run it, and you will see the problem, fix them
+# Guard against duplicate entries
 # Tested error of first function in configParserHelpers
 # Test against 2 entries of the same thing
 # Test if one entry is in valid position, second and third are in random jumbled order
+# --Low priority
+
+

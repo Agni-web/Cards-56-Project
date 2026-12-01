@@ -1,10 +1,14 @@
 # CONDITIONS FUNCTIONS: (Handles conversion and verification of the values within constraints)
-returningDict = {
-    "validity": None,
-    "error": [],
-    "object": None
-}
+def buildReturningDict():
+    returningDict = {
+        "validity": None,
+        "error": [],
+        "object": None
+    }
+    return returningDict
+
 def _team1Name(name):
+    returningDict = buildReturningDict()
     returningDict["validity"] = name.strip()[:1].isalpha()
     if returningDict["validity"]:
         returningDict["object"] = name
@@ -15,22 +19,16 @@ def _team1Name(name):
 _team2Name = _team1Name
 
 def _suits(x):
-    returningDict["validity"] = True
-    if returningDict["validity"]:
-        returningDict["object"] = x
-    else:
-        returningDict["error"].append(f"Work not in Progress. Problem: {x}")
-    return returningDict
-
-def _nameOfPlayers(s):
+    returningDict = buildReturningDict()
+    returningDict = buildReturningDict()
     li = [name.strip() for name in s.split(',')]
     length = len(li)
-    if length % 2 == 0 and length > 3:
-        for name in li:
+    if length == 4:
+        for suit in li:
             # Handles empty strings as well as "" is falsy for isalpha()
-            if name[:1].isalpha() is False:
+            if len(suit) < 2:
                 returningDict["validity"] = False
-                returningDict["error"].append(f"Names of players are in the wrong format (Make it comma seperated values - CSV). Problem: {name}")
+                returningDict["error"].append(f"Suit names are in the wrong format, length of suit name should be more than 1. Problem: {suit}")
                 return returningDict
             
         returningDict["validity"] = True
@@ -38,10 +36,31 @@ def _nameOfPlayers(s):
         return returningDict
     else:
         returningDict["validity"] = False
-        returningDict["error"].append(f"Length of player names is wrong. Problem: {length}")
+        returningDict["error"].append(f"There can only be four suits. Problem: {length}")
+        return returningDict
+    
+def _nameOfPlayers(s):
+    returningDict = buildReturningDict()
+    li = [name.strip() for name in s.split(',')]
+    length = len(li)
+    if length % 2 == 0 and length > 3:
+        for name in li:
+            # Handles empty strings as well as "" is falsy for isalpha()
+            if name[:1].isalpha() is False:
+                returningDict["validity"] = False
+                returningDict["error"].append(f"Names of players are in the wrong format (More than 1 character and first character should be an alphabet). Problem: {name}")
+                return returningDict
+            
+        returningDict["validity"] = True
+        returningDict["object"] = li  
+        return returningDict
+    else:
+        returningDict["validity"] = False
+        returningDict["error"].append(f"Length of player names is wrong (Make it comma seperated values - CSV). Problem: {length}")
         return returningDict
 
 def _noOfCardsAtATime(number):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         if 3 <= number <= 4:
@@ -57,6 +76,7 @@ def _noOfCardsAtATime(number):
         return returningDict
 
 def _maxPoints(number):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         if number % 28 == 0:
@@ -72,6 +92,7 @@ def _maxPoints(number):
         return returningDict
     
 def _honoursMinCall(number):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         returningDict["validity"] = True
@@ -83,6 +104,7 @@ def _honoursMinCall(number):
         return returningDict
     
 def _noOfPlayers(number):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         if number % 2 == 0:
@@ -98,6 +120,7 @@ def _noOfPlayers(number):
         return returningDict
 
 def _currentBidStarter(number):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         if 1 <= number <= 2:
@@ -113,6 +136,7 @@ def _currentBidStarter(number):
         return returningDict
 
 def _boxTeam(number):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         if 1 <= number <= 2:
@@ -129,6 +153,7 @@ def _boxTeam(number):
 
 # MODIFIED BY configParser.py at runtime 
 def _punishingCardsTotal(number, defaults):
+    returningDict = buildReturningDict()
     try:
         number = int(number)
         if 0 < number:
