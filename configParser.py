@@ -40,8 +40,9 @@ nameOfFileTemp = nameOfFile + "Temp" + ".txt"
 nameOfFile = nameOfFile + ".txt"
 parserDetails = {
     "allContent": [],
-    "errorsUnfixable": [],
-    "errorsFixable": [],
+    "modifiedAllContent": [],
+    "errorsUnfixable": {},
+    "errorsFixable": {},
     # Key value pairs gets filtered into encounteredUnrecognized and recognizedKeyValuePairs
     # encounteredUnrecognized gets further filtered to recognizedKeyValuePairs and junk leftover in encountered
     "encounteredNoOfKeyValuePairs": 0,
@@ -60,7 +61,93 @@ def assignConditionsToDefaults():
     # Assign functions/conditions to the defaults
     for key in defaults:
         defaults[key]["condition"] = getattr(configParserHelpers, f"_{key}")
+# FOR TMRRR
+def addToDictOfLists(di, key, value):
+    if key not in di:
+        di[key] = []
+    di[key].append(value)
+    return # Returns nothing as dicts get modified in place anyway
 
+def getChoice(s, _range, _type):
+    while True:
+        try:
+            choice = _type(input(s))
+            if _range[0] <= choice <= _range[1]:
+                break
+            print(f"The range of integer to select is from {_range[0]} to {_range[1]} (inclusive)")
+        except (ValueError):
+            print(f"Value must be of type {_type}")
+    return choice
+
+def handleSecondChoice(linesToRemoveList, validityDict, choicesDict, li, i):
+    # Makes one wasteful check in the beginning
+    if choicesDict["mainChoice"] == 1:
+        pass
+    elif choicesDict["mainChoice"] == 2:
+        choicesDict["secondChoice"] = getChoice("What would you like to do with the previous entry?\n1 - To remove, 2 - Keep\n", (1, 2), int)
+        if choicesDict["secondChoice"] == 1:
+            linesToRemoveList.append(int(li[i - 1][0]) - 1) # Converting back from index 1 numbers to 0 indexed numbers
+    elif choicesDict["mainChoice"] == 3:
+        if validityDict["mainChoice3Validity"] == False:
+            validityDict["mainChoice3Validity"] = True
+        else:
+            linesToRemoveList.append(int(li[i - 1][0]) - 1)
+        print("Every entry after the previous entry is removed.")
+    elif choicesDict["mainChoice"] == 4:
+        linesToRemoveList.append(int(li[i - 1][0]) - 1)
+        print("Every entry including the previous entry is removed")
+
+def handleErrors():
+    print(f"All content--- \n{parserDetails["allContent"]}\n")
+    print(f"Needed content--- ")
+
+    for config in defaults:
+        if "value" in defaults[config]:
+            print(f"{config} - {defaults[config]["value"]}")
+        else:
+            addToDictOfLists(parserDetails["errorsFixable"], "valueNotReceived", (config,))
+    print()
+
+    print(f"Unrecognized pairs--- \n{parserDetails["encounteredUnrecognisedPairsDict"]}\n")
+    if parserDetails["errorsUnfixable"] or parserDetails["errorsFixable"]:
+        print("Errors--- ")
+        print("Unfixable---")
+        for errorsKey in parserDetails["errorsUnfixable"]:
+            for error in parserDetails["errorsUnfixable"][errorsKey]:
+                if errorsKey == "valueError":
+                    print(f"At line {error[0]} - " + error[1])
+        print()
+
+        print("Fixable---")
+        for errorsKey in parserDetails["errorsFixable"]:
+            linesToRemoveList = []
+            validityDict = {"mainChoice": True, "mainChoice3Validity": False}
+            choicesDict = {"mainChoice": None, "secondChoice": None}
+            # I need to deal with diff errors differently, like orderOfKeys need different choices than whats presented,
+            # both in mainChoices and secondChoices
+
+            # Im using error for readability, in the main string filled areas, whereas i for only when needed to access the same using subtraction.
+            for i, error in enumerate(parserDetails["errorsFixable"][errorsKey]):
+                handleSecondChoice(linesToRemoveList, validityDict, choicesDict, parserDetails["errorsFixable"][errorsKey], i)
+
+                if errorsKey == "valueNotReceived":
+                    print(f"Value not received for the config - {error[0]}")
+                elif errorsKey == "encounteredAlready":
+                    print(f"At line {error[0]} - Found a key - {error[1]} that was already encountered before. By default the first instance ({error[2]}) is taken into account, but for avoiding confusion remove the duplicate key-value pairs.")
+                elif errorsKey == "nonKeyValuePair":
+                    # Line comes with its own \n, so I get one extra \n than needed
+                    print(f"Found a non key-value pair config at line {error[0]}. Problem: {error[1]}", end="")
+                elif errorsKey == "orderOfKey":
+                    print(f"Order of key - {error[0]} was wrong")
+
+                if validityDict["mainChoice"]:
+                    choicesDict["mainChoice"] = getChoice(f"There are about {len(parserDetails["errorsFixable"][errorsKey]) - 1} more errors like this, what would you like to do with them?\n1 - Ignore all (not recommended),\n2 - For deciding the fate of each one yourself,\n3 - Remove every wrong entry including the one before,\n4 - Remove every entry afterwards the first\n", (1, 4), int)
+                    validityDict["mainChoice"] = False
+
+            # For dealing with the last one which is beyond the for loop range
+            handleSecondChoice(linesToRemoveList, validityDict, choicesDict, parserDetails["errorsFixable"][errorsKey], i + 1)
+
+            print(linesToRemoveList)
 def main():
     if os.path.exists(nameOfFile) is False:
         with open(nameOfFile, "xt"):
@@ -75,27 +162,10 @@ def main():
             for n, line in enumerate(configFile):
                 formatting(n, line)
 
+            handleEncounteredUnrecognisedPairsDict()
             handleErrors()
 
-            print(f"All content--- \n{parserDetails["allContent"]}\n")
-            print(f"Needed content--- \n", end="")
-            for config in defaults:
-                if "value" in defaults[config]:
-                    print(f"{config} - {defaults[config]["value"]}")
-                else:
-                    parserDetails["errorsFixable"].append(f"Value not received for the config - {config}")
-            print()
-            print(f"Unrecognized pairs--- \n{parserDetails["encounteredUnrecognisedPairsDict"]}\n")
-            if parserDetails["errorsUnfixable"] or parserDetails["errorsFixable"]:
-                print("Errors--- ")
-                print("Unfixable---")
-                for error in parserDetails["errorsUnfixable"]:
-                    print(error)
-                print("Fixable---")
-                for error in parserDetails["errorsFixable"]:
-                    print(error)
-                print()
-                return
+            return
 
 """ If the matching key in file is corresponding to index in default of the same key, then due to the order of the code, it may get registered first, and rest gets the repeated
  key error, while if they are in random order, it may not show the error in the same order, this is intentional.
@@ -104,7 +174,7 @@ def main():
 def valueCheckerAndAppender(config, key, value, n):
     # value key only exists if we found a successful match for the key
     if "value" in config:
-        parserDetails["errorsFixable"].append(f"At line {n + 1} - Found a key - {key} that was already encountered before. By default the first instance ({config["value"]}) is taken into account, but for avoiding confusion remove the duplicate key-value pairs.")
+        addToDictOfLists(parserDetails["errorsFixable"], "encounteredAlready", (n + 1 , key, config["value"]))
     else:
         returningDict = config["condition"](value)
 
@@ -114,8 +184,7 @@ def valueCheckerAndAppender(config, key, value, n):
         else:
             if returningDict["error"]:
                 for err in returningDict["error"]:
-                    err = f"At line {n + 1} - " + err
-                    parserDetails["errorsUnfixable"].append(err)
+                    addToDictOfLists(parserDetails["errorsUnfixable"], "valueError", (n + 1, err))
             return False
 
 def formatting(n, line):
@@ -126,7 +195,7 @@ def formatting(n, line):
 
     temp = [result.strip() for result in line.split(':', 1)]
     if (len(temp) < 2):
-        parserDetails["errorsFixable"].append(f"Found a non key-value pair config at line {n + 1}")
+        addToDictOfLists(parserDetails["errorsFixable"], "nonKeyValuePair", (n + 1, line))
         return
     key, value = temp
 
@@ -137,10 +206,7 @@ def formatting(n, line):
 
         # Goal is to protect against duplicate entries, if it is however arriving in order, then it obviously can't have
         # duplicate entries, which is why there is no safety mechanism needed when key matches defaultsKeys[encounteredNoOfKeyValuePairs]
-        if key not in parserDetails["encounteredUnrecognisedPairsDict"]:
-            parserDetails["encounteredUnrecognisedPairsDict"][key] = []
-
-        parserDetails["encounteredUnrecognisedPairsDict"][key].append((value, n))
+        addToDictOfLists(parserDetails["encounteredUnrecognisedPairsDict"], key, (value, n))
     else:
         valueCheckerAndAppender(defaults[key], key, value, n)
 
@@ -148,7 +214,7 @@ def formatting(n, line):
     if (parserDetails["encounteredNoOfKeyValuePairs"] < defaultsLength - 1):
         parserDetails["encounteredNoOfKeyValuePairs"] += 1
 
-def handleErrors():
+def handleEncounteredUnrecognisedPairsDict():
     popKeys = []
     for key in parserDetails["encounteredUnrecognisedPairsDict"]:
         if (key in defaultsKeys):
@@ -159,8 +225,8 @@ def handleErrors():
             popKeys.append(key)
 
     for key in popKeys:
-        parserDetails["errorsFixable"].append(f"Order of key - {key} was wrong")
-        #parserDetails["encounteredUnrecognisedPairsDict"].pop(key)
+        addToDictOfLists(parserDetails["errorsFixable"], "orderOfKey", (key,))
+        parserDetails["encounteredUnrecognisedPairsDict"].pop(key)
     return
 main()
 
