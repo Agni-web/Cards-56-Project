@@ -19,3 +19,4 @@ googogaaga: 2d2qd:23
 wadwadwda
 dwaa
 dwa:wad
+Ignore all (Not recommended)

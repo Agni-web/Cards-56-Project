@@ -167,4 +167,6 @@ def _punishingCardsTotal(number, defaults):
         returningDict["validity"] = False
         returningDict["error"].append("Couldn't convert the number to an integer")
         return returningDict
-     
+
+def _encounteredAlready(linesToRemoveList):
+    return
