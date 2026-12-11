@@ -168,5 +168,8 @@ def _punishingCardsTotal(number, defaults):
         returningDict["error"].append("Couldn't convert the number to an integer")
         return returningDict
 
-def _encounteredAlready(linesToRemoveList):
+def errorFnCreators(linesToRemoveList):
+    def encounteredAlready():
+        return
+    
     return
